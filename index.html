@@ -6,6 +6,17 @@
 <title>논리 미궁: 대우의 열쇠</title>
 <meta name="description" content="원래 명제의 대우를 골라 다섯 개의 방을 탈출하는 논리 퀴즈 게임">
 <meta name="theme-color" content="#0a100e">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="논리 미궁">
+<meta property="og:title" content="논리 미궁: 대우의 열쇠">
+<meta property="og:description" content="원래 명제를 읽고, 문을 여는 단 하나의 대우를 찾아 다섯 개의 방을 통과하는 논리 퀴즈 게임">
+<meta property="og:url" content="https://eunyool10.github.io/LogicMaze/">
+<meta property="og:image" content="https://eunyool10.github.io/LogicMaze/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="논리 미궁의 첫 번째 방: 원래 명제와 대우 보기">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -267,12 +278,12 @@ div.menu-row { cursor: default; }
   .menu-row:hover:not(:disabled) .chev { transform: translateX(4px); }
 }
 .consent { margin: 0; font-size: 13px; color: var(--mute); }
-.inline-link { padding: 0; border: 0; background: none; font: inherit; color: var(--brass-hi); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.inline-link { padding: 12px 2px; margin: -12px -2px; border: 0; background: none; font: inherit; color: var(--brass-hi); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .menu-footer {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 20px;
   margin-top: clamp(28px, 5vh, 52px); padding-top: 18px; border-top: 1px solid var(--hair); font-size: 14px;
 }
-.link-btn { min-height: 40px; padding: 6px 2px; border: 0; background: none; font-weight: 600; color: var(--mute); cursor: pointer; text-underline-offset: 4px; }
+.link-btn { min-height: 44px; padding: 6px 2px; border: 0; background: none; font-weight: 600; color: var(--mute); cursor: pointer; text-underline-offset: 4px; }
 .install-chip {
   display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 14px; cursor: pointer;
   font-weight: 700; color: var(--brass-hi); background: rgba(var(--brass-rgb), 0.1); border: 1px solid var(--hair-strong); border-radius: 999px;
@@ -1351,6 +1362,10 @@ const FIREBASE_VERSION = '10.12.2';
 
 // 패치노트 (맨 위가 지금 버전). 약관을 바꾸면 여기에도 적는다.
 const PATCH_NOTES = [
+  { v: '4.3.1', date: '2026년 11월 29일', items: [
+    '카카오톡·디스코드 등에 링크를 보내면 미궁 그림과 소개가 함께 나옵니다.',
+    '로그인 안내 속 약관 링크와 아래쪽 링크를 손가락으로 누르기 쉽게 넓혔습니다.',
+  ] },
   { v: '4.3.0', date: '2026년 11월 29일', items: [
     '오늘의 미궁: 날마다 모든 사람에게 같은 다섯 개의 방이 나옵니다. 물건 없이 열쇠 3개로 풀고, 하루 첫 도전에만 금화와 기록이 쌓입니다. 결과를 친구에게 보내 견줄 수 있고, 최근 7일 기록과 이어서 도전한 날 수를 보여 줍니다.',
     '오답 노트에서 틀린 문제를 다시 풀 수 있습니다. 한 번에 맞히면 그 문제는 노트에서 빠집니다. 이번 버전부터 담긴 문제를 다시 풀 수 있습니다.',
