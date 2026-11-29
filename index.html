@@ -485,27 +485,6 @@ div.menu-row { cursor: default; }
 .numbers > div { padding: 16px 6px; }
 .numbers dt { font-size: 12.5px; color: var(--mute); }
 .numbers dd { margin: 2px 0 0; font-family: var(--serif); font-size: 26px; font-weight: 900; color: var(--brass-hi); font-variant-numeric: tabular-nums; }
-.works { display: grid; gap: 10px; text-align: left; }
-.work {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px;
-  padding: 14px 16px; color: var(--bone); text-decoration: none;
-  background: rgba(var(--vault-rgb), 0.55); border: 1px solid var(--hair);
-  transition: border-color .25s ease, background-color .25s ease;
-}
-.work-name { display: block; font-family: var(--serif); font-size: 17px; font-weight: 700; }
-.work-sub { display: block; font-size: 13.5px; color: var(--mute); }
-.work-go { width: 18px; height: 18px; color: var(--brass); transition: transform .25s ease; }
-.works-note { margin: 12px 0 0; font-size: 13.5px; text-align: left; color: var(--mute); }
-.works.apps { margin-top: 18px; }
-.work.app { grid-template-columns: 48px minmax(0, 1fr) auto; border-left: 4px solid var(--app); }
-.app-icon { display: block; width: 48px; height: 48px; border-radius: 12px; box-shadow: 0 0 0 1px var(--hair); }
-.app-slow { display: block; margin-top: 4px; font-size: 12.5px; color: var(--brass); }
-/* 서비스를 마친 앱: 이름 옆에 '서비스 종료'를 작게 붙인다 (누르면 그 앱의 종료 안내가 열린다) */
-.app-note { margin-left: 8px; font-family: var(--sans); font-size: 12px; font-weight: 600; letter-spacing: 0; color: var(--mute); white-space: nowrap; }
-@media (hover: hover) {
-  .work:hover { border-color: var(--brass); background: rgba(var(--brass-rgb), 0.08); }
-  .work:hover .work-go { transform: translate(2px, -2px); }
-}
 .thanks { margin: 32px 0 0; font-family: var(--serif); font-size: 19px; font-weight: 700; color: var(--brass-hi); }
 .credits .actions { justify-content: center; }
 
@@ -723,7 +702,6 @@ div.menu-row { cursor: default; }
   <symbol id="i-door" viewBox="0 0 24 24"><path d="M6 21V10a6 6 0 0 1 12 0v11" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 21h17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="14.6" cy="14.6" r="1.1" fill="currentColor"/></symbol>
   <symbol id="i-scroll" viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
   <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="9" r="3.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 20c1.2-3.6 4-5.4 7-5.4s5.8 1.8 7 5.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
-  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
   <symbol id="i-install" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 7v7M9 11.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></symbol>
@@ -804,7 +782,6 @@ div.menu-row { cursor: default; }
       <button type="button" class="link-btn" data-go="credits">크레딧</button>
       <button type="button" class="link-btn" data-go="feedback">의견 보내기<span class="badge" id="reply-badge" hidden></span></button>
       <button type="button" class="link-btn" data-go="terms">약관 · 개인정보</button>
-      <button type="button" class="link-btn" data-go="apps">은율이의 다른 앱</button>
       <button type="button" class="install-chip" id="btn-install" data-act="install" hidden><svg aria-hidden="true"><use href="#i-install"/></svg>앱으로 설치</button>
       <span class="version" id="app-version"></span>
     </footer>
@@ -1220,68 +1197,6 @@ div.menu-row { cursor: default; }
   </section>
 
   <!-- 크레딧 -->
-  <!-- 은율이의 다른 앱 (아이콘은 각 앱의 파비콘 사본, 색은 파비콘에서 땄다) -->
-  <section class="screen narrow" id="screen-apps" aria-labelledby="apps-title" hidden>
-    <div class="frame pad doc">
-      <p class="eyebrow">Opera alia</p>
-      <h2 class="h1" id="apps-title" tabindex="-1" data-focus>은율이의 다른 앱</h2>
-      <p class="doc-meta">누르면 새 창에서 열립니다.</p>
-      <div class="works apps">
-        <a class="work app" href="https://eunyool10.github.io/LastRoom/" target="_blank" rel="noopener noreferrer" style="--app: #e0b46a">
-          <img class="app-icon" src="apps/lastroom.png" width="48" height="48" alt="">
-          <span><span class="work-name">마지막 방</span><span class="work-sub">고인이 남긴 방을 치우고, 남겨진 물건으로 마지막 이야기를 듣는 1인칭 추리 게임</span></span>
-          <svg class="work-go" aria-hidden="true"><use href="#i-external"/></svg><span class="sr-only">(새 창)</span>
-        </a>
-        <a class="work app" href="https://eunyool10.github.io/AI-Hub-By-EunYool/" target="_blank" rel="noopener noreferrer" style="--app: #1f63e0">
-          <img class="app-icon" src="apps/aihub.png" width="48" height="48" alt="">
-          <span><span class="work-name">AI Hub</span><span class="work-sub">분야별로 정리한 AI 도구를 검색하고 비교하는 AI 도구 모음</span></span>
-          <svg class="work-go" aria-hidden="true"><use href="#i-external"/></svg><span class="sr-only">(새 창)</span>
-        </a>
-        <a class="work app" href="https://eunyool10.github.io/changui-academic-calendar/" target="_blank" rel="noopener noreferrer" style="--app: #3d7a64">
-          <img class="app-icon" src="apps/changui-calendar.png" width="48" height="48" alt="">
-          <span><span class="work-name">창의경영고 학사 달력</span><span class="work-sub">시험, 학교 일정, 휴일을 한눈에 보는 창의경영고등학교 학사 달력</span></span>
-          <svg class="work-go" aria-hidden="true"><use href="#i-external"/></svg><span class="sr-only">(새 창)</span>
-        </a>
-        <a class="work app" href="https://eunyool10.github.io/changui-lost-found/" target="_blank" rel="noopener noreferrer" style="--app: #2f6fd6">
-          <img class="app-icon" src="apps/changui-lost-found.png" width="48" height="48" alt="">
-          <span><span class="work-name">창의경영고 분실물 센터</span><span class="work-sub">분실물 · 습득물을 사진과 함께 올리고, 주인과 주운 사람이 바로 채팅하는 앱</span></span>
-          <svg class="work-go" aria-hidden="true"><use href="#i-external"/></svg><span class="sr-only">(새 창)</span>
-        </a>
-        <a class="work app" href="https://eunyool10.github.io/KTAIContest-Submission/" target="_blank" rel="noopener noreferrer" style="--app: #a3172b">
-          <img class="app-icon" src="apps/ktai.svg" width="48" height="48" alt="">
-          <span><span class="work-name">AI 충격 감지 경보</span><span class="work-sub">큰 충격을 감지하면 괜찮은지 먼저 묻고, 응답이 없으면 보호자에게 지금 있는 곳을 문자로 보내는 안드로이드 앱</span></span>
-          <svg class="work-go" aria-hidden="true"><use href="#i-external"/></svg><span class="sr-only">(새 창)</span>
-        </a>
-        <a class="work app" href="https://eunyool10.github.io/one-year-diary/" target="_blank" rel="noopener noreferrer" style="--app: #718879">
-          <img class="app-icon" src="apps/one-year-diary.svg" width="48" height="48" alt="">
-          <span><span class="work-name">한 해 뒤의 나에게</span><span class="work-sub">하루 한 문장씩 적어 두고, 1년 뒤에 다시 읽는 일기</span></span>
-          <svg class="work-go" aria-hidden="true"><use href="#i-external"/></svg><span class="sr-only">(새 창)</span>
-        </a>
-        <a class="work app" href="https://eunyool10.github.io/FruitArcade/" target="_blank" rel="noopener noreferrer" style="--app: #f2456f">
-          <img class="app-icon" src="apps/fruitarcade.png" width="48" height="48" alt="">
-          <span><span class="work-name">상큼 과일 아케이드 존</span><span class="work-sub">과일 메모리, 수박 게임, 과일 자르기… 오늘의 미션에 도전하는 과일 미니게임 모음</span></span>
-          <svg class="work-go" aria-hidden="true"><use href="#i-external"/></svg><span class="sr-only">(새 창)</span>
-        </a>
-        <a class="work app" href="https://schoolfix.onrender.com/" target="_blank" rel="noopener noreferrer" style="--app: #3b6cf0">
-          <img class="app-icon" src="apps/schoolfix.png" width="48" height="48" alt="">
-          <span><span class="work-name">SchoolFix</span><span class="work-sub">학교의 불편한 점과 시설 안전 문제를 신고하고 함께 고쳐 가는 서비스</span><span class="app-slow">무료 서버라 처음 열 때 30~40초쯤 걸릴 수 있습니다.</span></span>
-          <svg class="work-go" aria-hidden="true"><use href="#i-external"/></svg><span class="sr-only">(새 창)</span>
-        </a>
-        <a class="work app" href="https://eunyool10.github.io/link-collection/" target="_blank" rel="noopener noreferrer" style="--app: #315d4b">
-          <img class="app-icon" src="apps/link-collection.svg" width="48" height="48" alt="">
-          <span><span class="work-name">링크 모아보기</span><span class="work-sub">은율이의 인스타그램, 디스코드, 깃허브를 한곳에 모아 둔 링크 모음</span></span>
-          <svg class="work-go" aria-hidden="true"><use href="#i-external"/></svg><span class="sr-only">(새 창)</span>
-        </a>
-        <a class="work app is-ended" href="https://eunyool10.github.io/Egggame/" target="_blank" rel="noopener noreferrer" style="--app: #f0a830">
-          <img class="app-icon" src="apps/egggame.png" width="48" height="48" alt="">
-          <span><span class="work-name">계란이의 모험<span class="app-note">서비스 종료</span></span><span class="work-sub">현대 · 고대 · 미래, 세 시대의 계란이가 엄마 품을 찾아 떠나는 선택형 텍스트 어드벤처</span></span>
-          <svg class="work-go" aria-hidden="true"><use href="#i-external"/></svg><span class="sr-only">(새 창)</span>
-        </a>
-      </div>
-      <div class="actions"><button type="button" class="btn btn-ghost" data-go="menu">메뉴로</button></div>
-    </div>
-  </section>
-
   <section class="screen narrow" id="screen-credits" aria-labelledby="credits-title" hidden>
     <div class="frame pad credits">
       <p class="eyebrow">Auctores</p>
@@ -1292,50 +1207,6 @@ div.menu-row { cursor: default; }
       </div>
       <h3 class="section-label">숫자로 보면</h3>
       <dl class="numbers" id="credit-numbers"></dl>
-      <h3 class="section-label">은율이의 다른 작품 보기</h3>
-      <div class="works">
-        <a class="work" href="https://eunyool10.github.io/LastRoom/" target="_blank" rel="noopener noreferrer">
-          <span><span class="work-name">마지막 방</span><span class="work-sub">남겨진 물건으로 이야기를 듣는 1인칭 추리 게임</span></span>
-          <svg class="work-go" aria-hidden="true"><use href="#i-external"/></svg><span class="sr-only">(새 창)</span>
-        </a>
-        <a class="work" href="https://eunyool10.github.io/AI-Hub-By-EunYool/" target="_blank" rel="noopener noreferrer">
-          <span><span class="work-name">AI Hub</span><span class="work-sub">AI 도구 검색과 비교</span></span>
-          <svg class="work-go" aria-hidden="true"><use href="#i-external"/></svg><span class="sr-only">(새 창)</span>
-        </a>
-        <a class="work" href="https://eunyool10.github.io/changui-academic-calendar/" target="_blank" rel="noopener noreferrer">
-          <span><span class="work-name">창의경영고 학사 달력</span><span class="work-sub">시험 · 학교 일정 · 휴일을 한눈에 보는 학사 달력</span></span>
-          <svg class="work-go" aria-hidden="true"><use href="#i-external"/></svg><span class="sr-only">(새 창)</span>
-        </a>
-        <a class="work" href="https://eunyool10.github.io/changui-lost-found/" target="_blank" rel="noopener noreferrer">
-          <span><span class="work-name">창의경영고 분실물 센터</span><span class="work-sub">분실물 · 습득물을 올리고 바로 채팅하는 앱</span></span>
-          <svg class="work-go" aria-hidden="true"><use href="#i-external"/></svg><span class="sr-only">(새 창)</span>
-        </a>
-        <a class="work" href="https://eunyool10.github.io/KTAIContest-Submission/" target="_blank" rel="noopener noreferrer">
-          <span><span class="work-name">AI 충격 감지 경보</span><span class="work-sub">넘어지면 보호자에게 알려 주는 안드로이드 앱</span></span>
-          <svg class="work-go" aria-hidden="true"><use href="#i-external"/></svg><span class="sr-only">(새 창)</span>
-        </a>
-        <a class="work" href="https://eunyool10.github.io/one-year-diary/" target="_blank" rel="noopener noreferrer">
-          <span><span class="work-name">한 해 뒤의 나에게</span><span class="work-sub">하루 한 문장, 1년 뒤에 다시 읽는 일기</span></span>
-          <svg class="work-go" aria-hidden="true"><use href="#i-external"/></svg><span class="sr-only">(새 창)</span>
-        </a>
-        <a class="work" href="https://eunyool10.github.io/FruitArcade/" target="_blank" rel="noopener noreferrer">
-          <span><span class="work-name">상큼 과일 아케이드 존</span><span class="work-sub">과일 메모리, 수박 게임 등 과일 아케이드</span></span>
-          <svg class="work-go" aria-hidden="true"><use href="#i-external"/></svg><span class="sr-only">(새 창)</span>
-        </a>
-        <a class="work" href="https://schoolfix.onrender.com/" target="_blank" rel="noopener noreferrer">
-          <span><span class="work-name">SchoolFix</span><span class="work-sub">학교 불편사항 신고와 시설 안전 관리</span></span>
-          <svg class="work-go" aria-hidden="true"><use href="#i-external"/></svg><span class="sr-only">(새 창)</span>
-        </a>
-        <a class="work" href="https://eunyool10.github.io/link-collection/" target="_blank" rel="noopener noreferrer">
-          <span><span class="work-name">링크 모아보기</span><span class="work-sub">인스타그램 · 디스코드 · 깃허브 링크 모음</span></span>
-          <svg class="work-go" aria-hidden="true"><use href="#i-external"/></svg><span class="sr-only">(새 창)</span>
-        </a>
-        <a class="work is-ended" href="https://eunyool10.github.io/Egggame/" target="_blank" rel="noopener noreferrer">
-          <span><span class="work-name">계란이의 모험<span class="app-note">서비스 종료</span></span><span class="work-sub">엄마 품을 찾아 떠나는 선택형 텍스트 어드벤처</span></span>
-          <svg class="work-go" aria-hidden="true"><use href="#i-external"/></svg><span class="sr-only">(새 창)</span>
-        </a>
-      </div>
-      <p class="works-note">SchoolFix는 무료 서버를 쓰고 있어서, 처음 열 때 잠든 서버를 깨우느라 30~40초쯤 걸릴 수 있습니다. 화면이 뜰 때까지 조금만 기다려 주세요.</p>
       <p class="thanks">플레이해주셔서 감사합니다!!</p>
       <div class="actions"><button type="button" class="btn btn-ghost" data-go="menu">메뉴로</button></div>
     </div>
@@ -1362,6 +1233,9 @@ const FIREBASE_VERSION = '10.12.2';
 
 // 패치노트 (맨 위가 지금 버전). 약관을 바꾸면 여기에도 적는다.
 const PATCH_NOTES = [
+  { v: '4.3.2', date: '2026년 11월 29일', items: [
+    '메뉴 아래 ‘은율이의 다른 앱’과 크레딧의 ‘은율이의 다른 작품 보기’를 뺐습니다.',
+  ] },
   { v: '4.3.1', date: '2026년 11월 29일', items: [
     '카카오톡·디스코드 등에 링크를 보내면 미궁 그림과 소개가 함께 나옵니다.',
     '로그인 안내 속 약관 링크와 아래쪽 링크를 손가락으로 누르기 쉽게 넓혔습니다.',
@@ -1968,6 +1842,8 @@ const ADMIN_HASHES = [
   'c56fd8778bd83c4b806cbe51b9f3d9d0e458ca85ba944d0dc9df77fa54c078d2',
   '5b21363f857ade65a51184dc9e6e6d687066cdb6e9f96c2adf2c3b85fbceeda8',
   'c2126cd1388f157c732a458ffcd78813a7098394a6ae6887e77c1c4bbcbd2337',
+  '6e620453edf266dae8c0608c45a7dfa4ad274e8a2d4776096bd77a7f7cd51786',
+  'ed43713d2afe7f941a3b104e23fcdb7ee5c1621c6535bb0cb8ffb7aeb13df4ce',
 ];
 async function isAdminEmail(email) {
   if (!email || !(window.crypto && crypto.subtle)) return false;
