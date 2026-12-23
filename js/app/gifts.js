@@ -51,6 +51,7 @@ async function claimGifts(gen = authGen) {
 async function openGift(id) {
   if (!friendsReady()) return;
   friends.giving = id;
+  msgs.writing = '';
   if (!/^\d+$/.test(String(friends.giftDraft))) friends.giftDraft = '50';
   renderFriends();
   if ($('gift-amount')) $('gift-amount').focus();

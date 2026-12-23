@@ -271,11 +271,17 @@ async function commitSteps(steps) {
 // 친구 프로필 · 친구 코드 · 친구 목록과 신청을 지우는 일들 (서버에서 지금 것을 다시 읽는다)
 async function unpublishSteps(uid) {
   const { fsM, db } = fb;
-  const [p, fr] = await Promise.all([
+  const col = fsM.collection(db, 'messages');
+  const [p, fr, mIn, mOut] = await Promise.all([
     fsM.getDoc(fsM.doc(db, 'players', uid)),
     fsM.getDocs(fsM.query(fsM.collection(db, 'friendships'), fsM.where('users', 'array-contains', uid))),
+    fsM.getDocs(fsM.query(col, fsM.where('to', '==', uid))),
+    fsM.getDocs(fsM.query(col, fsM.where('from', '==', uid))),
   ]);
   const steps = fr.docs.map(x => b => b.delete(x.ref));
+  // 쪽지와 이번 시즌 · 이번 주 순위표의 이름도 지운다
+  [...mIn.docs, ...mOut.docs].forEach(x => steps.push(b => b.delete(x.ref)));
+  currentBoards().forEach(([, board]) => steps.push(b => b.delete(entryRef(board, uid))));
   if (p.exists()) {
     steps.push(b => b.delete(fsM.doc(db, 'players', uid)));
     if (CODE_RE.test(String(p.data().code))) steps.push(b => b.delete(fsM.doc(db, 'codes', p.data().code)));
@@ -439,6 +445,7 @@ async function wipeUser() {
     f.docs.forEach(x => steps.push(b => b.delete(x.ref)));
     g.docs.forEach(x => steps.push(b => b.delete(x.ref)));
     steps.push(b => b.delete(fsM.doc(db, 'feedbackMeta', uid)));
+    for (const c of ['learn', 'tickets', 'qmeta', 'msgMeta']) steps.push(b => b.delete(fsM.doc(db, c, uid)));
     if (u.exists()) {
       const now = sanitize(u.data()), total = box.exists() ? Number(box.data().total) || 0 : 0;
       steps.push(b => b.set(fsM.doc(db, 'users', uid), {
@@ -462,12 +469,52 @@ function openOps() {
   if (ops.tab === 'users' && ops.users.list === null) loadUsers();
 }
 function opsTab(tab) {
-  if (tab !== 'inbox' && tab !== 'users') return;
+  if (tab !== 'inbox' && tab !== 'users' && tab !== 'problems') return;
   ops.tab = tab;
   ops.armed = '';
   renderOps();
   if (tab === 'users' && ops.users.list === null) loadUsers();
   if (tab === 'inbox' && ops.inbox.list === null) loadInbox();
+  if (tab === 'problems' && opsQ.list === null) loadQstats();
+}
+
+/* ───────── 문제별 정답률 (모든 플레이어) ─────────
+   처음 푼 사람이 많은 문제부터 200개를 읽어, 첫 시도 정답률이 낮은 것부터 보여 준다 (잘못 낸 문제를 찾는 데 쓴다) */
+const opsQ = { list: null, loading: false, error: '' };
+let qidIndex = null;
+function qidText(qid) {
+  if (!qidIndex) {
+    qidIndex = new Map();
+    for (const [kind, pool] of Object.entries(KIND_POOLS)) for (const it of pool()[0]) qidIndex.set(`${kind}:q${fnv1a(itemKey(it))}`, (it.d ? it.d + ' ' : '') + (it.p || it.t || ''));
+  }
+  const at = qid.indexOf(':g:');
+  return qidIndex.get(qid) || (at > 0 ? `숫자를 바꿔 만드는 문제 (${qid.slice(at + 1)})` : '');
+}
+function loadQstats() {
+  if (!account.admin || !fb) return;
+  opsQ.loading = true;
+  opsQ.error = '';
+  renderOps();
+  const gen = authGen, { fsM, db } = fb;
+  fsM.getDocs(fsM.query(fsM.collection(db, 'qstats'), fsM.orderBy('n', 'desc'), fsM.limit(200)))
+    .then(snap => {
+      if (gen !== authGen) return;
+      opsQ.list = snap.docs.map(d => ({ qid: d.id, n: Number(d.data().n) || 0, ok: Number(d.data().ok) || 0 })).filter(q => q.n > 0);
+      opsQ.list.sort((a, b) => (b.n >= 5) - (a.n >= 5) || a.ok / a.n - b.ok / b.n);
+    })
+    .catch(e => { console.warn('문제 정답률을 불러오지 못했습니다', e); opsQ.error = '문제 정답률을 불러오지 못했습니다.'; })
+    .finally(() => { opsQ.loading = false; if (state.screen === 'admin' && ops.tab === 'problems') renderOps(); });
+}
+function renderProblems() {
+  if (opsQ.loading && !opsQ.list) return '<p class="list-note">불러오는 중…</p>';
+  if (opsQ.error) return `<p class="list-note">${esc(opsQ.error)}</p><div class="actions"><button type="button" class="btn btn-ghost" data-act="ops-q-refresh">새로 고침</button></div>`;
+  const list = opsQ.list || [];
+  return `<p class="doc-meta">처음 푼 사람이 많은 문제 ${list.length}개 가운데, 다섯 명 넘게 푼 문제를 첫 시도 정답률이 낮은 것부터 보여 줍니다. 정답률이 유난히 낮은 문제는 문제나 보기에 오류가 없는지 살펴보세요.</p>
+    <table class="ledger"><caption>문제별 첫 시도 정답률</caption>
+      <thead><tr><th scope="col">유형</th><th scope="col">문제</th><th scope="col">푼 사람</th><th scope="col">정답률</th></tr></thead>
+      <tbody>${list.map(q => `<tr class="${q.n < 5 ? 'is-thin' : ''}"><td>${esc((KINDS[q.qid.split(':')[0]] || { label: q.qid.split(':')[0] }).label)}</td><td class="tip">${esc(qidText(q.qid) || q.qid)}<small class="mono">${esc(q.qid)}</small></td><td class="num">${fmt(q.n)}</td><td class="num">${pct(q.n, q.ok)}%</td></tr>`).join('')}</tbody>
+    </table>
+    <div class="actions"><button type="button" class="btn btn-ghost" data-act="ops-q-refresh"${opsQ.loading ? ' disabled' : ''}>새로 고침</button></div>`;
 }
 function ticketHTML(f, inDetail) {
   const [cls, label] = OPS_STATE[f.status], busy = ops.busy ? ' disabled' : '', id = esc(f.id);
@@ -631,7 +678,7 @@ function renderDetail(d) {
     </div>`;
 }
 function renderOps() {
-  for (const t of ['inbox', 'users']) $('ops-tab-' + t).setAttribute('aria-selected', String(ops.tab === t));
+  for (const t of ['inbox', 'users', 'problems']) $('ops-tab-' + t).setAttribute('aria-selected', String(ops.tab === t));
   renderOpsBadge();
-  $('ops-body').innerHTML = ops.tab === 'users' ? (ops.detail ? renderDetail(ops.detail) : renderUsersTab()) : renderInbox();
+  $('ops-body').innerHTML = ops.tab === 'problems' ? renderProblems() : ops.tab === 'users' ? (ops.detail ? renderDetail(ops.detail) : renderUsersTab()) : renderInbox();
 }

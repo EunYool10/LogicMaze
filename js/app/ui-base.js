@@ -1,7 +1,7 @@
 'use strict';
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
-const SEALS = ['가', '나', '다'];
+const SEALS = ['가', '나', '다', '라'];
 
 const $ = id => document.getElementById(id);
 

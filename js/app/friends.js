@@ -30,6 +30,9 @@ function pickPub(d) { return { code: d.code, name: d.name, skin: d.skin, stats: 
 function resetFriends() {
   Object.assign(friends, { pub: undefined, list: null, loading: false, busy: false, error: '', renaming: false, armed: '', giving: '', sentToday: null, inbox: [], claiming: false });
   friends.names.clear();
+  resetMsgs();
+  compare.uid = '';
+  compare.data = null;
   renderFriendBadge();
 }
 function friendsReady() { return !!(account.user && fb && account.loaded && friends.pub); }
@@ -52,7 +55,7 @@ async function loadFriendsState(gen) {
     if (gen === authGen) friends.loading = false;
   }
   if (gen !== authGen) return;
-  if (friends.pub) { publishPub(); await refreshFriends(gen); }
+  if (friends.pub) { publishPub(); await refreshFriends(gen); loadMsgs(gen); }
   else if (friends.pub === null && !profile.friendsOff) await createPub(randomName(), true);
   else if (state.screen === 'friends') renderFriends();
 }
@@ -106,10 +109,10 @@ function incoming() { return (friends.list || []).filter(f => f.status === 'pend
 function renderFriendBadge() {
   const badge = $('friend-badge');
   if (!badge) return;
-  const n = account.user ? incoming().length : 0;
+  const req = account.user ? incoming().length : 0, unread = account.user ? unreadMsgs() : 0, n = req + unread;
   badge.hidden = !n;
   badge.textContent = n;
-  badge.setAttribute('aria-label', `받은 친구 신청 ${n}개`);
+  badge.setAttribute('aria-label', [req ? `받은 친구 신청 ${req}개` : '', unread ? `새 쪽지 ${unread}개` : ''].filter(Boolean).join(', '));
 }
 
 // 친구 기능 다시 켜기 (직접 끈 뒤): 고른 이름으로 켠다
@@ -245,9 +248,17 @@ async function disableFriends() {
   renderFriends();
   const gen = authGen, uid = account.user.uid, { fsM, db } = fb;
   try {
-    const snap = await fsM.getDocs(fsM.query(fsM.collection(db, 'friendships'), fsM.where('users', 'array-contains', uid)));
+    const col = fsM.collection(db, 'messages');
+    const [snap, mIn, mOut] = await Promise.all([
+      fsM.getDocs(fsM.query(fsM.collection(db, 'friendships'), fsM.where('users', 'array-contains', uid))),
+      fsM.getDocs(fsM.query(col, fsM.where('to', '==', uid))),
+      fsM.getDocs(fsM.query(col, fsM.where('from', '==', uid))),
+    ]);
     const batch = fsM.writeBatch(db);
     snap.docs.forEach(d => batch.delete(d.ref));
+    // 쪽지와 이번 시즌 · 이번 주 순위표의 내 이름도 지운다
+    [...mIn.docs, ...mOut.docs].slice(0, 400).forEach(d => batch.delete(d.ref));
+    currentBoards().forEach(([, b]) => batch.delete(entryRef(b, uid)));
     batch.delete(fsM.doc(db, 'codes', friends.pub.code));
     batch.delete(pubRef(uid));
     await batch.commit();
@@ -255,9 +266,10 @@ async function disableFriends() {
     friends.pub = null;
     friends.list = null;
     friends.giving = '';
+    resetMsgs();
     profile.friendsOff = true;
     commit();
-    toast('친구 기능을 껐습니다. 공개 프로필과 친구 목록을 지웠고, 다시 켤 때까지 꺼져 있습니다.');
+    toast('친구 기능을 껐습니다. 공개 프로필, 친구 목록, 쪽지와 이번 순위표의 내 기록을 지웠고, 다시 켤 때까지 꺼져 있습니다.');
   } catch (e) {
     console.warn('친구 기능을 끄지 못했습니다', e);
     toast('친구 기능을 끄지 못했습니다. 잠시 후 다시 시도해 주세요.');
@@ -379,7 +391,8 @@ function renderFriends() {
       b.player.stats.clears - a.player.stats.clears || b.player.stats.perfect - a.player.stats.perfect
       || b.player.stats.rooms - a.player.stats.rooms || a.player.name.localeCompare(b.player.name, 'ko'));
     const removeBtn = f => `<button type="button" class="btn btn-text btn-sm" data-act="friend-remove" data-id="${esc(f.id)}"${busy}>${friends.armed === f.id ? '정말 지울까요?' : '삭제'}</button>`;
-    const giftBtn = f => (f.player && friends.giving !== f.id ? `<button type="button" class="btn btn-ghost btn-sm" data-act="gift-open" data-id="${esc(f.id)}"${busy}>금화 보내기</button>` : '');
+    const giftBtn = f => (f.player && friends.giving !== f.id ? `<button type="button" class="btn btn-ghost btn-sm" data-act="gift-open" data-id="${esc(f.id)}"${busy}>금화 보내기</button>` : '') +
+      (f.player ? `<button type="button" class="btn btn-ghost btn-sm" data-act="msg-open" data-id="${esc(f.id)}" aria-expanded="${msgs.writing === f.id}"${busy}>쪽지</button><button type="button" class="btn btn-text btn-sm" data-act="friend-compare" data-uid="${esc(f.uid)}" aria-expanded="${compare.uid === f.uid}"${busy}>비교</button>` : '');
     html = `
       <article class="frame me-card">
         <div class="me-top">
@@ -427,9 +440,10 @@ function renderFriends() {
       <h3 class="section-label">친구 순위</h3>
       <ul class="friend-list">${ranked.map((f, k) => friendLine(f, {
         me: f.me, rank: k + 1, sub: statLine(f.player), actions: f.me ? '' : giftBtn(f) + removeBtn(f),
-        after: !f.me && friends.giving === f.id ? giftForm(f) : '',
+        after: f.me ? '' : (friends.giving === f.id ? giftForm(f) : '') + (msgs.writing === f.id ? msgForm(f) : '') + (compare.uid === f.uid ? compareHTML(f) : ''),
       })).join('')}${mates.filter(f => !f.player).map(f => friendLine(f, { sub: statLine(null), actions: removeBtn(f) })).join('')}</ul>
-      <p class="list-note">${friends.loading ? '불러오는 중…' : mates.length ? '탈출 → 완벽 탈출 → 지나온 방 순서로 줄을 세웁니다.' : '아직 친구가 없습니다. 내 친구 코드나 초대 링크를 친구에게 보내 보세요.'}</p>
+      <p class="list-note">${friends.loading ? '불러오는 중…' : mates.length ? '탈출 → 완벽 탈출 → 지나온 방 순서로 줄을 세웁니다. ‘비교’를 누르면 이번 시즌 기록을 나란히 봅니다.' : '아직 친구가 없습니다. 내 친구 코드나 초대 링크를 친구에게 보내 보세요.'}</p>
+      ${msgBoxHTML()}
       ${friends.inbox.length ? `
       <h3 class="section-label">받은 금화</h3>
       <ul class="friend-list">${friends.inbox.map(g => `
@@ -452,7 +466,7 @@ function openFriends() {
   renderFriends();
   if (!account.user || !fb || !account.loaded) return;
   if (friends.pub === undefined) loadFriendsState(authGen);
-  else if (friends.pub) { publishPub(); refreshFriends(); }
+  else if (friends.pub) { publishPub(); refreshFriends(); loadMsgs(); }
   claimGifts();
 }
 // 초대 링크(?friend=코드)로 들어오면 코드를 기억해 두고 주소에서는 지운다

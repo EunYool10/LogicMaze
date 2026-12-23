@@ -31,6 +31,14 @@ function renderBrief() {
     </div>`;
 }
 
+// 물건을 쓸 수 있는 곳 (오늘의 미궁 · 주간 챌린지 · 생존 · 시간 제한은 물건 없이 푼다)
+const WARE_WHERE = {
+  key: '미궁 · 무한 미궁 · 입장 전에 챙김',
+  lens: '미궁 · 무한 미궁 · 방 안에서 버튼으로',
+  shield: '미궁 · 무한 미궁 · 입장 전에 챙김',
+  revive: '미궁 · 무한 미궁 · 입장 전에 챙김',
+  candle: '미궁 · 무한 미궁 · 입장 전에 챙김',
+};
 function priceHTML(price) {
   return `<span class="price"><svg aria-hidden="true"><use href="#i-coin"/></svg>${fmt(price)}</span>`;
 }
@@ -45,9 +53,10 @@ function renderShop() {
       <article class="frame ware">
         <div class="ware-head">
           <span class="ico" aria-hidden="true"><svg><use href="#i-${id}"/></svg></span>
-          <div><h3>${w.name}</h3><span class="owned">보유 ${n}개</span></div>
+          <div><h3>${w.name}</h3><span class="owned">보유 ${n} / ${w.max}개</span></div>
         </div>
         <p>${w.desc}</p>
+        <p class="ware-where"><b>쓰는 곳</b> ${WARE_WHERE[id]}</p>
         <div class="ware-foot">
           ${priceHTML(w.price)}
           <button type="button" class="btn btn-ghost btn-sm" data-act="buy" data-id="${id}"${full || poor ? ' disabled' : ''}>${full ? '가득 찼습니다' : poor ? '금화 부족' : '구입'}</button>

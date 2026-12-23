@@ -39,6 +39,7 @@ function afterProfileChange() {
   else if (state.screen === 'friends') renderFriends();
   else if (state.screen === 'notes') renderNotes();
   else if (state.screen === 'admin') { if (account.admin) renderOps(); else navigate('menu'); }
+  else renderScreen(state.screen);
   renderMenu();
 }
 async function onUser(user) {
@@ -54,6 +55,9 @@ async function onUser(user) {
   resetFriends();
   resetMine();
   resetOps();
+  resetLearnSync();
+  ranks.list = null;
+  ranks.board = '';
   if (!user) {
     account.user = null;
     account.base = null;
@@ -133,6 +137,7 @@ async function loadAccount(gen, adopt) {
   if (account.loaded && friends.pub === undefined && gen === authGen) loadFriendsState(gen);
   if (account.loaded && mine.list === null && gen === authGen) loadMine(gen);
   if (account.loaded && gen === authGen) claimGifts(gen);
+  if (account.loaded && gen === authGen && !learnSync.loaded) loadLearnCloud(gen);
   if (account.loaded && account.admin && ops.inbox.list === null && gen === authGen) loadInbox();
 }
 // 처음 로그인: 이 기기의 기록(손님 기록)을 계정으로 옮긴다.

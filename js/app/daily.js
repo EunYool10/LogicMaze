@@ -33,8 +33,8 @@ function dailySeed(day) { return (Math.imul(day, 2654435761) ^ 0x4c6f6769) >>> 0
 function roomMarks(run) {
   return run.rooms.map(r => (r.status === 'ok' ? (r.wrongHere ? '△' : '○') : r.status === 'fail' ? '×' : '·')).join('');
 }
-// 다시 푼 오늘의 미궁만 금화와 기록을 쌓지 않는다
-function paysCoins(run) { return !run.daily || run.daily.counted; }
+// 다시 푼 오늘의 미궁 · 주간 챌린지만 금화와 기록을 쌓지 않는다
+function paysCoins(run) { return run.daily ? run.daily.counted : run.weekly ? run.weekly.counted : true; }
 function dailyLine(h) { return `${DAILY_RESULT[h.r]} · 방 ${h.c}/5 · 오답 ${h.w}회`; }
 function renderDaily() {
   const today = giftDay(), d = readDaily(), h = d.hist[today];

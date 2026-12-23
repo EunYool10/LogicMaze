@@ -24,7 +24,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@500;700;900&display=swap">
-<link rel="stylesheet" href="css/app.css?v=5.0.0-dev">
+<link rel="stylesheet" href="css/app.css?v=5.0.0">
 </head>
 <body>
 <canvas id="maze" aria-hidden="true"></canvas>
@@ -49,6 +49,10 @@
   <symbol id="i-friends" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3 19c.9-3.2 3.2-4.8 6-4.8s5.1 1.6 6 4.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="16.5" cy="8" r="2.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M16.8 13.2c2.2.2 3.7 1.6 4.4 4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
   <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13.5 6.2 5.5h11.6L20 13.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M4 13.5h4.5l1.2 2.5h4.6l1.2-2.5H20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
   <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.8-.8 1.6-1.8-.3-1.3.5-2.3 1.8-2.3H18a2.5 2.5 0 0 0 2.5-2.6A8.6 8.6 0 0 0 12 3.5Z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="11" r="1.2" fill="currentColor"/><circle cx="11.5" cy="7.8" r="1.2" fill="currentColor"/><circle cx="15.5" cy="9" r="1.2" fill="currentColor"/></symbol>
+  <symbol id="i-rank" viewBox="0 0 24 24"><path d="M4 20h16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M5.5 20v-6h4v6M10 20V8.5h4V20M14.5 20v-9h4v9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+  <symbol id="i-ledger" viewBox="0 0 24 24"><rect x="4.5" y="3.5" width="15" height="17" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 3.5v17" stroke="currentColor" stroke-width="1.2"/><path d="M11 8.5h5.5M11 12h5.5M11 15.5h3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-seal" viewBox="0 0 24 24"><circle cx="12" cy="10" r="6.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m9 15.5-1.6 5.5 4.6-2.3 4.6 2.3-1.6-5.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="m9.6 10.2 1.6 1.6 3.2-3.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-stair" viewBox="0 0 24 24"><path d="M3.5 20.5h4v-4h4v-4h4v-4h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M15.5 3.5h5v5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
 </svg>
 
 <main class="app" id="app">
@@ -69,6 +73,7 @@
         <p class="subtitle">대우의 열쇠</p>
         <p class="lede">참인 명제는 그 <b>대우</b>와 운명을 함께합니다. 원래 명제를 읽고, 문을 여는 단 하나의 대우를 찾아 다섯 개의 방을 통과하세요.</p>
         <div class="stats" id="menu-stats"></div>
+        <dl class="recent" id="menu-recent" hidden></dl>
       </header>
 
       <nav class="frame menu-plaque" aria-label="메인 메뉴">
@@ -76,13 +81,15 @@
           <span class="purse" id="menu-purse"></span>
           <span class="who" id="menu-who"></span>
         </div>
-        <button type="button" class="btn btn-brass btn-start" data-go="brief">
+        <button type="button" class="btn btn-brass btn-start" data-act="brief-maze">
           <svg aria-hidden="true"><use href="#i-door"/></svg>
           <span><b>시작하기</b><small>다섯 개의 방 · 열쇠 3개로 시작</small></span>
         </button>
         <div class="quick">
-          <button type="button" class="btn btn-ghost" data-go="practice"><svg aria-hidden="true"><use href="#i-target"/></svg><span><b>유형별 연습</b><small>열쇠 걱정 없이 연습</small></span></button>
-          <button type="button" class="btn btn-ghost" data-go="notes"><svg aria-hidden="true"><use href="#i-book"/></svg><span><b>오답 노트</b><small>틀린 문제 다시 보기</small></span></button>
+          <button type="button" class="btn btn-ghost" data-go="practice"><svg aria-hidden="true"><use href="#i-target"/></svg><span><b>유형별 연습</b><small>난이도를 골라 연습</small></span></button>
+          <button type="button" class="btn btn-ghost" data-go="notes"><svg aria-hidden="true"><use href="#i-book"/></svg><span><b>오답 노트</b><small id="quick-notes">틀린 문제 다시 보기</small></span></button>
+          <button type="button" class="btn btn-ghost" data-go="report"><svg aria-hidden="true"><use href="#i-ledger"/></svg><span><b>학습 기록부</b><small>유형 · 난이도별 정답률</small></span></button>
+          <button type="button" class="btn btn-ghost" data-go="awards"><svg aria-hidden="true"><use href="#i-seal"/></svg><span><b>업적</b><small id="quick-awards">모은 업적 보기</small></span></button>
         </div>
         <div class="menu-list">
           <button type="button" class="menu-row" data-go="admin" id="admin-row" hidden>
@@ -95,9 +102,19 @@
             <span class="row-text"><span class="row-label">오늘의 미궁</span><span class="row-sub" id="daily-sub">오늘 들어오는 모든 사람에게 같은 다섯 개의 방</span></span>
             <svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg>
           </button>
+          <button type="button" class="menu-row" data-go="modes">
+            <span class="ico" aria-hidden="true"><svg><use href="#i-stair"/></svg></span>
+            <span class="row-text"><span class="row-label">도전 모드</span><span class="row-sub" id="modes-sub">주간 챌린지 · 무한 미궁 · 생존 · 시간 제한</span></span>
+            <svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg>
+          </button>
+          <button type="button" class="menu-row" data-go="ranks">
+            <span class="ico" aria-hidden="true"><svg><use href="#i-rank"/></svg></span>
+            <span class="row-text"><span class="row-label">순위표</span><span class="row-sub">이번 시즌과 이번 주의 순위</span></span>
+            <svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg>
+          </button>
           <button type="button" class="menu-row" data-go="friends">
             <span class="ico" aria-hidden="true"><svg><use href="#i-friends"/></svg></span>
-            <span class="row-text"><span class="row-label">친구<span class="badge" id="friend-badge" hidden></span></span><span class="row-sub">친구 코드로 친구를 맺고 탈출 기록을 겨룹니다</span></span>
+            <span class="row-text"><span class="row-label">친구<span class="badge" id="friend-badge" hidden></span></span><span class="row-sub">기록을 겨루고 금화와 쪽지를 주고받습니다</span></span>
             <svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg>
           </button>
           <button type="button" class="menu-row" data-go="shop">
@@ -362,16 +379,12 @@
       <p class="eyebrow">Prologus</p>
       <h2 class="h1" id="brief-title" tabindex="-1" data-focus>입장 전에</h2>
       <p class="story">당신은 꼬여 있는 명제 원리로 작동하는 미궁에 갇혔습니다. 문을 열려면 방마다 제시되는 원래 명제의 <b>대우(Contrapositive)</b>를 올바르게 직관해, 참인 논리 열쇠를 맞춰야 합니다.</p>
-      <dl class="rules">
-        <div><dt>열쇠</dt><dd>3개로 시작합니다. 틀릴 때마다 하나를 잃고, 모두 잃으면 미궁에 갇힙니다.</dd></div>
-        <div><dt>방</dt><dd>모두 다섯 개입니다. 대우를 찾는 방을 중심으로 역 찾기, 부정, 필요·충분조건, 반례, 참·거짓, 진리집합 방이 섞여 나오고, 마지막 방은 ‘그리고’·‘또는’이 섞인 명제입니다. 문제는 매번 무작위로 바뀝니다.</dd></div>
-        <div><dt>금화</dt><dd>정답 10 · 첫 시도 +5 · 탈출 +30 · 열쇠를 하나도 잃지 않으면 +20</dd></div>
-      </dl>
+      <dl class="rules" id="brief-rules"></dl>
       <h3 class="h3">가져갈 물건</h3>
       <div class="loadout" id="loadout"></div>
       <div class="actions">
-        <button type="button" class="btn btn-brass" data-act="enter">미궁 진입하기</button>
-        <button type="button" class="btn btn-ghost" data-go="menu">돌아가기</button>
+        <button type="button" class="btn btn-brass" data-act="enter" id="brief-enter">미궁 진입하기</button>
+        <button type="button" class="btn btn-ghost" data-go="menu" id="brief-back">돌아가기</button>
       </div>
     </div>
   </section>
@@ -408,6 +421,7 @@
         <span class="purse" id="run-purse"></span>
         <span class="tally" id="tally" hidden></span>
       </div>
+      <div class="clock" id="clock" hidden role="timer" aria-label="남은 시간"><span class="clock-track"><i id="clock-fill"></i></span><span class="clock-text" id="clock-text"></span></div>
     </div>
 
     <article class="frame plaque">
@@ -447,6 +461,7 @@
       <p class="story" id="result-desc"></p>
       <dl class="result-ledger" id="result-ledger"></dl>
       <p class="breakdown" id="result-breakdown"></p>
+      <p class="result-rank" id="result-rank" hidden></p>
       <details class="review" id="review-wrap">
         <summary>복습 노트</summary>
         <ol id="review"></ol>
@@ -454,6 +469,7 @@
       <div class="actions">
         <button type="button" class="btn btn-brass" data-go="brief" id="result-again">다시 도전</button>
         <button type="button" class="btn btn-ghost" data-act="daily-share" id="result-share" hidden>결과 보내기</button>
+        <button type="button" class="btn btn-ghost" data-act="similar-run" id="result-similar" hidden></button>
         <button type="button" class="btn btn-ghost" data-go="menu">메뉴로</button>
       </div>
     </div>
@@ -484,8 +500,10 @@
         <h2 class="h1" id="practice-title" tabindex="-1" data-focus>유형별 연습</h2>
       </div>
     </div>
-    <p class="story">고른 유형의 문제만 계속 나옵니다. 연습에서는 열쇠를 잃지 않고, 금화와 기록도 쌓이지 않습니다. 실마리는 언제든 볼 수 있고, 틀린 문제는 오답 노트에 모입니다.</p>
+    <p class="story">고른 유형의 문제만 계속 나옵니다. 연습에서는 열쇠를 잃지 않고, 금화와 판 기록도 쌓이지 않습니다. 실마리는 언제든 볼 수 있고, 틀린 문제는 오답 노트에 모입니다. 틀렸던 문제를 맞히면 다음에는 그 문제와 비슷한 문제가 나옵니다.</p>
+    <div class="lv-pick" role="group" aria-label="난이도"><span class="lv-pick-k">난이도</span><div class="lv-pick-row" id="practice-lv"></div></div>
     <p class="doc-meta drill-meta" id="drill-meta"></p>
+    <div class="actions drill-weak-row"><button type="button" class="btn btn-ghost btn-sm" data-act="practice" id="drill-weak" hidden></button></div>
     <div class="drill-grid" id="drill-grid"></div>
     <div class="actions"><button type="button" class="btn btn-ghost" data-go="menu">메뉴로</button></div>
   </section>
@@ -529,9 +547,79 @@
       <div class="seg" role="tablist" aria-label="운영자 메뉴">
         <button type="button" class="seg-btn" role="tab" id="ops-tab-inbox" data-act="ops-tab" data-tab="inbox">문의<span class="badge" id="ops-tab-badge" hidden></span></button>
         <button type="button" class="seg-btn" role="tab" id="ops-tab-users" data-act="ops-tab" data-tab="users">사용자</button>
+        <button type="button" class="seg-btn" role="tab" id="ops-tab-problems" data-act="ops-tab" data-tab="problems">문제</button>
       </div>
     </div>
     <div id="ops-body" role="tabpanel"></div>
+    <div class="actions"><button type="button" class="btn btn-ghost" data-go="menu">메뉴로</button></div>
+  </section>
+
+  <!-- 도전 모드 -->
+  <section class="screen medium" id="screen-modes" aria-labelledby="modes-title" hidden>
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">Certamina</p>
+        <h2 class="h1" id="modes-title" tabindex="-1" data-focus>도전 모드</h2>
+      </div>
+      <p class="doc-meta" id="modes-season"></p>
+    </div>
+    <p class="story">어느 모드든 한 판으로 셉니다. 금화는 앞의 다섯 방까지만 쌓이고, 탈출 기준을 넘으면 탈출 +30, 틀리지 않았으면 완벽 +20을 받습니다. 기록은 친구 기능에 쓰는 이름으로 이번 시즌(한 달)과 이번 주 순위표에 오릅니다.</p>
+    <div class="mode-list" id="modes-list"></div>
+    <div class="actions">
+      <button type="button" class="btn btn-ghost" data-go="ranks">순위표</button>
+      <button type="button" class="btn btn-ghost" data-go="menu">메뉴로</button>
+    </div>
+  </section>
+
+  <!-- 순위표 -->
+  <section class="screen narrow" id="screen-ranks" aria-labelledby="ranks-title" hidden>
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">Ordo</p>
+        <h2 class="h1" id="ranks-title" tabindex="-1" data-focus>순위표</h2>
+      </div>
+    </div>
+    <div class="seg rank-tabs" role="tablist" aria-label="순위표 종류" id="ranks-tabs"></div>
+    <div class="ranks-when" role="group" aria-label="기간" id="ranks-when"></div>
+    <div id="ranks-body"></div>
+    <div class="actions">
+      <button type="button" class="btn btn-ghost" data-act="ranks-refresh">새로 고침</button>
+      <button type="button" class="btn btn-ghost" data-go="modes">도전 모드</button>
+      <button type="button" class="btn btn-ghost" data-go="menu">메뉴로</button>
+    </div>
+  </section>
+
+  <!-- 학습 기록부 -->
+  <section class="screen medium" id="screen-report" aria-labelledby="report-title" hidden>
+    <div class="frame pad report">
+      <div class="page-head">
+        <div>
+          <p class="eyebrow">Tabula</p>
+          <h2 class="h1" id="report-title" tabindex="-1" data-focus>학습 기록부</h2>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm no-print" data-act="report-print">인쇄 · PDF로 저장</button>
+      </div>
+      <p class="doc-meta" id="report-who"></p>
+      <div id="report-body"></div>
+      <p class="doc-meta">방마다 처음 고른 보기로 셉니다. 미궁 · 오늘의 미궁 · 도전 모드 · 연습 · 오답 다시 풀기를 모두 셉니다. 로그인하면 기기마다 센 기록을 계정에 모아 더해 보여 줍니다.</p>
+      <div class="actions no-print">
+        <button type="button" class="btn btn-ghost" data-go="practice">유형별 연습</button>
+        <button type="button" class="btn btn-ghost" data-go="notes">오답 노트</button>
+        <button type="button" class="btn btn-ghost" data-go="menu">메뉴로</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 업적 -->
+  <section class="screen narrow" id="screen-awards" aria-labelledby="awards-title" hidden>
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">Insignia</p>
+        <h2 class="h1" id="awards-title" tabindex="-1" data-focus>업적</h2>
+      </div>
+    </div>
+    <p class="doc-meta" id="awards-meta"></p>
+    <ul class="awards" id="awards-list"></ul>
     <div class="actions"><button type="button" class="btn btn-ghost" data-go="menu">메뉴로</button></div>
   </section>
 
@@ -636,25 +724,31 @@ const PATCH_NOTES = [
   { v: '1.0.0', date: '2026년 10월 18일', items: ['논리 미궁이 처음 열렸습니다.'] },
 ];
 </script>
-<script defer src="js/core/util.js?v=5.0.0-dev"></script>
-<script defer src="js/core/economy.js?v=5.0.0-dev"></script>
-<script defer src="js/core/bank.js?v=5.0.0-dev"></script>
-<script defer src="js/core/questions.js?v=5.0.0-dev"></script>
-<script defer src="js/app/config.js?v=5.0.0-dev"></script>
-<script defer src="js/app/ui-base.js?v=5.0.0-dev"></script>
-<script defer src="js/app/store.js?v=5.0.0-dev"></script>
-<script defer src="js/app/auth.js?v=5.0.0-dev"></script>
-<script defer src="js/app/ui-menu.js?v=5.0.0-dev"></script>
-<script defer src="js/app/ui-shop.js?v=5.0.0-dev"></script>
-<script defer src="js/app/game.js?v=5.0.0-dev"></script>
-<script defer src="js/app/practice.js?v=5.0.0-dev"></script>
-<script defer src="js/app/learn-store.js?v=5.0.0-dev"></script>
-<script defer src="js/app/daily.js?v=5.0.0-dev"></script>
-<script defer src="js/app/notes.js?v=5.0.0-dev"></script>
-<script defer src="js/app/friends.js?v=5.0.0-dev"></script>
-<script defer src="js/app/gifts.js?v=5.0.0-dev"></script>
-<script defer src="js/app/feedback.js?v=5.0.0-dev"></script>
-<script defer src="js/app/ops.js?v=5.0.0-dev"></script>
-<script defer src="js/app/main.js?v=5.0.0-dev"></script>
+<script defer src="js/core/util.js?v=5.0.0"></script>
+<script defer src="js/core/economy.js?v=5.0.0"></script>
+<script defer src="js/core/bank.js?v=5.0.0"></script>
+<script defer src="js/core/questions.js?v=5.0.0"></script>
+<script defer src="js/core/run.js?v=5.0.0"></script>
+<script defer src="js/core/learn.js?v=5.0.0"></script>
+<script defer src="js/app/config.js?v=5.0.0"></script>
+<script defer src="js/app/ui-base.js?v=5.0.0"></script>
+<script defer src="js/app/store.js?v=5.0.0"></script>
+<script defer src="js/app/auth.js?v=5.0.0"></script>
+<script defer src="js/app/ui-menu.js?v=5.0.0"></script>
+<script defer src="js/app/ui-shop.js?v=5.0.0"></script>
+<script defer src="js/app/game.js?v=5.0.0"></script>
+<script defer src="js/app/practice.js?v=5.0.0"></script>
+<script defer src="js/app/learn-store.js?v=5.0.0"></script>
+<script defer src="js/app/daily.js?v=5.0.0"></script>
+<script defer src="js/app/notes.js?v=5.0.0"></script>
+<script defer src="js/app/modes.js?v=5.0.0"></script>
+<script defer src="js/app/ranking.js?v=5.0.0"></script>
+<script defer src="js/app/report.js?v=5.0.0"></script>
+<script defer src="js/app/friends.js?v=5.0.0"></script>
+<script defer src="js/app/messages.js?v=5.0.0"></script>
+<script defer src="js/app/gifts.js?v=5.0.0"></script>
+<script defer src="js/app/feedback.js?v=5.0.0"></script>
+<script defer src="js/app/ops.js?v=5.0.0"></script>
+<script defer src="js/app/main.js?v=5.0.0"></script>
 </body>
 </html>

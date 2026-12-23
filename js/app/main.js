@@ -29,6 +29,28 @@ document.addEventListener('click', e => {
     case 'login': login(); break;
     case 'logout': logout(); break;
     case 'enter': enterMaze(); break;
+    case 'brief-maze': openBrief('maze'); break;
+    case 'mode-endless': openBrief('endless'); break;
+    case 'mode-enter': enterChallenge(act.dataset.mode, act); break;
+    case 'similar-run': startSimilar(state.lastMissed, 'practice'); break;
+    case 'practice-lv': practiceLv = Number(act.dataset.lv) || 0; renderPractice(); break;
+    case 'notes-similar': notesSimilar(); break;
+    case 'note-similar': notesSimilar(act.dataset.key); break;
+    case 'notes-reset': Object.assign(notesF, { kind: '', unit: '', lv: '', err: '', period: '', sort: 'new' }); notesKind = ''; renderNotes(); break;
+    case 'ranks-open': openRanks(act.dataset.board); break;
+    case 'ranks-tab': ranks.tab = act.dataset.tab; ranks.prev = false; renderRanks(); loadRanks(); break;
+    case 'ranks-prev': ranks.prev = act.dataset.prev === '1'; renderRanks(); loadRanks(); break;
+    case 'ranks-refresh': loadRanks(true); break;
+    case 'report-print': printReport(); break;
+    case 'friend-compare': openCompare(act.dataset.uid); break;
+    case 'msg-open': openMsg(act.dataset.id); break;
+    case 'msg-cancel': msgs.writing = ''; renderFriends(); break;
+    case 'msg-send': sendMsg(act.dataset.id); break;
+    case 'msg-del': deleteMsg(act.dataset.id); break;
+    case 'msg-reply': replyMsg(act.dataset.uid); break;
+    case 'msg-report': reportMsg(act.dataset.id); break;
+    case 'msg-sent-toggle': msgs.showSent = !msgs.showSent; renderFriends(); break;
+    case 'ops-q-refresh': loadQstats(); break;
     case 'extra-down': state.extra = Math.max(0, state.extra - 1); renderBrief(); break;
     case 'extra-up': state.extra = Math.min(state.extra + 1, profile.items.key, MAX_EXTRA_KEYS); renderBrief(); break;
     case 'take': toggleTake(act.dataset.id); break;
@@ -38,7 +60,7 @@ document.addEventListener('click', e => {
     case 'abandon': onAbandon(); break;
     case 'buy': buy(act.dataset.id); break;
     case 'equip': equip(act.dataset.id); break;
-    case 'practice': startPractice(act.dataset.kind); break;
+    case 'practice': startPractice(act.dataset.kind, act.dataset.lv); break;
     case 'hint': $('hint').hidden = false; act.disabled = true; break;
     case 'clear-notes': clearNotes(); break;
     case 'notes-filter': notesKind = act.dataset.kind || ''; renderNotes(); break;
@@ -91,6 +113,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'ops-cat') { ops.inbox.cat = e.target.value; renderOps(); }
+  else if (e.target.dataset && e.target.dataset.nf) setNoteFilter(e.target.dataset.nf, e.target.value);
 });
 
 // 친구 화면의 입력칸: 다시 그려도 쓰던 내용이 남게 기억하고, Enter로 보낸다
@@ -108,6 +131,7 @@ document.addEventListener('input', e => {
   else if (el.id === 'ops-ban-reason' && ops.detail) ops.detail.banDraft = el.value;
   else if (el.id === 'ops-give' && ops.detail) ops.detail.giveDraft = el.value;
   else if (el.id === 'gift-amount') friends.giftDraft = el.value;
+  else if (el.id === 'msg-text') { msgs.draft = el.value; if ($('msg-count')) $('msg-count').textContent = cleanMsg(el.value).length; }
   else if (el.dataset && el.dataset.field && ops.detail && ops.detail.draft) ops.detail.draft[el.dataset.field] = el.value;
 });
 document.addEventListener('keydown', e => {
@@ -118,19 +142,38 @@ document.addEventListener('keydown', e => {
     else if (e.target.id === 'ops-search') { e.preventDefault(); searchUser(); }
     else if (e.target.id === 'ops-give') { e.preventDefault(); giveCoins(); }
     else if (e.target.id === 'gift-amount') { e.preventDefault(); sendGift(friends.giving); }
+    else if (e.target.id === 'msg-text') { e.preventDefault(); sendMsg(msgs.writing); }
     return;
   }
   // 방에서 1 · 2 · 3으로 보기 고르기
   if (state.screen !== 'game' || !state.run || e.altKey || e.ctrlKey || e.metaKey) return;
-  const k = ['1', '2', '3'].indexOf(e.key);
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) return;
+  const k = ['1', '2', '3', '4'].indexOf(e.key);
   const entry = k >= 0 ? state.run.buttons[k] : null;
   if (entry && !entry.b.disabled) { e.preventDefault(); entry.b.click(); }
 });
 
 // 계정 저장: 다시 연결되면 불러오기를 재시도하고, 창을 닫거나 숨길 때는 기다리던 저장을 바로 보낸다
 window.addEventListener('online', retryAccount);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSave(); });
-window.addEventListener('pagehide', () => { flushSave(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { flushSave(); pushLearn(); } });
+window.addEventListener('pagehide', () => { flushSave(); pushLearn(); });
+
+// 예상하지 못한 오류: 콘솔에 남기고, 화면에는 짧게 알린다 (확장 프로그램 등 다른 곳에서 난 오류는 넘어간다)
+let lastCrashToast = 0;
+function onCrash(err, source) {
+  const where = String(source || (err && err.stack) || '');
+  if (where && !where.includes(location.host) && !where.includes('/js/')) return;
+  console.error('예상하지 못한 오류', err);
+  if (Date.now() - lastCrashToast < 15000) return;
+  lastCrashToast = Date.now();
+  toast('문제가 생겼습니다. 같은 일이 되풀이되면 새로고침한 뒤 ‘의견 보내기’로 알려 주세요.');
+}
+window.addEventListener('error', e => { if (e && e.error) onCrash(e.error, e.filename); });
+window.addEventListener('unhandledrejection', e => {
+  const r = e && e.reason;
+  if (r && /^(auth|firestore)\//.test(String(r.code || ''))) return;   // 서버 쪽 실패는 각 기능이 따로 알린다
+  onCrash(r, r && r.stack);
+});
 
 let resizeTimer = null;
 window.addEventListener('resize', () => {
