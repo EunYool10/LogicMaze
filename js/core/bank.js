@@ -232,3 +232,31 @@ const NEG_HINT = '‘모든’ ↔ ‘어떤’, ‘그리고’ ↔ ‘또는�
 const COND_HINT = 'p ⇒ q만 참이면 충분조건, q ⇒ p만 참이면 필요조건, 둘 다 참이면 필요충분조건입니다.';
 const TRUTH_HINT = '‘모든’이 들어간 명제나 등식은 반례가 하나만 있어도 거짓이고, ‘어떤’이 들어간 명제는 예가 하나만 있어도 참입니다.';
 const TSET_HINT = 'U의 원소를 하나씩 넣어 보며 조건을 참이 되게 하는 것만 모으세요. ~p는 Pᶜ, ‘그리고’는 P ∩ Q, ‘또는’은 P ∪ Q입니다.';
+
+// 역의 참 · 거짓 (수문장의 세 번째 관문, 유형별 연습)
+KINDS.vtruth = { eyebrow: '원래 명제와 그 역', prompt: '이 명제의 <b>역</b>은 참일까요, 거짓일까요?', chip: 'q → p', label: '역의 참 · 거짓' };
+const VTRUTH_HINT = '역이 참이라고 하려면 언제나 성립해야 하고, 반례가 하나라도 있으면 거짓입니다.';
+
+// 난이도
+const LEVELS = { 1: '입문', 2: '기본', 3: '응용', 4: '심화' };
+
+// 오답 원인: 틀린 보기가 어떤 실수인지
+const ERRORS = {
+  swap: { name: '역과 대우 혼동', tip: '대우는 자리를 바꾸고 둘 다 부정하고, 역은 자리만 바꿉니다.', kind: 'contra' },
+  half: { name: '한쪽만 부정', tip: '대우를 만들 때는 가정과 결론을 모두 부정합니다.', kind: 'contra' },
+  demorgan: { name: '‘그리고’·‘또는’의 부정', tip: DEMORGAN, kind: 'neg' },
+  ineq: { name: '부등호의 경계', tip: '‘>’의 부정은 ‘≤’, ‘<’의 부정은 ‘≥’입니다. 등호를 빠뜨리지 마세요.', kind: 'neg' },
+  quant: { name: '‘모든’·‘어떤’의 부정', tip: '‘모든 ~이다’의 부정은 ‘어떤 것은 ~이 아니다’입니다.', kind: 'neg' },
+  notneg: { name: '부정이 아닌 문장', tip: '부정은 원래 명제와 참 · 거짓이 언제나 반대여야 합니다.', kind: 'neg' },
+  'cond-dir': { name: '조건의 방향', tip: 'p ⇒ q가 참이면 p는 q이기 위한 충분조건, q는 p이기 위한 필요조건입니다.', kind: 'cond' },
+  'cond-both': { name: '필요충분조건 판단', tip: 'p ⇒ q와 q ⇒ p를 따로 확인하세요. 둘 다 참일 때만 필요충분조건입니다.', kind: 'cond' },
+  'ce-holds': { name: '성립하는 예를 반례로 봄', tip: '반례는 가정은 만족하지만 결론은 만족하지 않는 예입니다.', kind: 'counter' },
+  'ce-hyp': { name: '가정을 만족하지 않는 값', tip: '가정부터 만족하는지 먼저 확인하세요.', kind: 'counter' },
+  truth: { name: '거짓 명제를 참으로 판단', tip: '‘모든’이 들어간 명제와 등식은 반례 하나로 거짓이 됩니다.', kind: 'truth' },
+  'set-comp': { name: '여집합 혼동', tip: '~p의 진리집합은 P에 속하지 않는 원소를 모은 Pᶜ입니다.', kind: 'tset' },
+  'set-op': { name: '교집합 · 합집합 혼동', tip: '‘그리고’는 교집합 P ∩ Q, ‘또는’은 합집합 P ∪ Q입니다.', kind: 'tset' },
+  'set-elem': { name: '원소 판단 실수', tip: 'U의 원소를 하나씩 넣어 보며 조건을 만족하는지 확인하세요.', kind: 'tset' },
+  vt: { name: '역의 참 · 거짓 판단', tip: '역이 언제나 성립하는지, 반례가 있는지 확인하세요.', kind: 'vtruth' },
+};
+// 부정 방의 함정 보기 표시 → 오답 원인
+const NEG_ERR = { '부정 아님': 'notneg', '강해진 주장': 'quant', '전부 반대로': 'quant', '드모르간 위반': 'demorgan', '부등호 실수': 'ineq', '자리 바꾸기': 'notneg', '다른 조건': 'notneg' };

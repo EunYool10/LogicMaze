@@ -30,12 +30,6 @@ function dailyStreak(d) {
   return n;
 }
 function dailySeed(day) { return (Math.imul(day, 2654435761) ^ 0x4c6f6769) >>> 0; }
-// 한국 날짜 번호 → '11월 29일' (withWeek면 '11월 29일 일요일')
-function dayLabel(day, withWeek) {
-  const t = new Date(day * 86400e3);
-  const s = `${t.getUTCMonth() + 1}월 ${t.getUTCDate()}일`;
-  return withWeek ? `${s} ${'일월화수목금토'[t.getUTCDay()]}요일` : s;
-}
 function roomMarks(run) {
   return run.rooms.map(r => (r.status === 'ok' ? (r.wrongHere ? '△' : '○') : r.status === 'fail' ? '×' : '·')).join('');
 }
