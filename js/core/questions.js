@@ -282,21 +282,22 @@ function draw(list, gens) {
   return item;
 }
 // 조건을 붙여 뽑는다. opt: { lv: 난이도 또는 그 목록, unit: 단원(있으면 먼저), not: 빼고 싶은 문항 열쇠 }
-// 조건에 맞는 문항이 없으면 단원 → 난이도 순서로 조건을 풀어 가며 뽑는다
+// 조건에 맞는 문항이 없으면 단원 → 난이도 순서로 조건을 풀어 가며 뽑는다 (빼고 싶은 문항은 끝까지 뺀다)
 function drawBy(list, gens, opt) {
   const lvs = opt.lv ? [].concat(opt.lv) : null;
-  const byLv = (xs, f) => (lvs ? xs.filter(x => lvs.includes(f(x))) : xs);
-  let L = byLv(list, it => it.lv || 2), G = byLv(gens, g => g.lv);
-  if (!L.length && !G.length) { L = list; G = gens; }
-  if (opt.unit) {
-    const Lu = L.filter(it => it.u === opt.unit), Gu = G.filter(g => g.u === opt.unit);
-    if (Lu.length || Gu.length) { L = Lu; G = Gu; }
+  const notIt = it => !opt.not || itemKey(it) !== opt.not;
+  const lvIt = it => !lvs || lvs.includes(it.lv || 2), lvG = g => !lvs || lvs.includes(g.lv);
+  const unitOk = x => !opt.unit || x.u === opt.unit;
+  const steps = [
+    [it => notIt(it) && lvIt(it) && unitOk(it), g => lvG(g) && unitOk(g)],
+    [it => notIt(it) && lvIt(it), lvG],
+    [notIt, () => true],
+  ];
+  for (const [fl, fg] of steps) {
+    const L = list.filter(fl), G = gens.filter(fg);
+    if (L.length || G.length) return draw(L, G);
   }
-  if (opt.not) {
-    const Ln = L.filter(it => itemKey(it) !== opt.not);
-    if (Ln.length || G.length) L = Ln;
-  }
-  return draw(L, G);
+  return draw(list, gens);
 }
 function remember(item) {
   const key = itemKey(item), at = recentItems.indexOf(key);
