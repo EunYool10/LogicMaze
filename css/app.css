@@ -739,7 +739,8 @@ div.menu-row { cursor: default; }
 .ledger { width: 100%; border-collapse: collapse; font-size: 14.5px; font-variant-numeric: tabular-nums; }
 .ledger caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
 .ledger th, .ledger td { padding: 9px 8px; border-bottom: 1px solid var(--hair); text-align: left; vertical-align: middle; }
-.ledger thead th { font-size: 12.5px; font-weight: 600; color: var(--mute); border-bottom-color: var(--hair-strong); }
+.ledger thead th { font-size: 12.5px; font-weight: 600; color: var(--mute); border-bottom-color: var(--hair-strong); white-space: nowrap; }
+#modes-season { margin-bottom: 10px; }
 .ledger th[scope="row"] { font-family: var(--serif); font-weight: 700; white-space: nowrap; }
 .ledger th small, .ledger td small { display: block; font-family: var(--sans); font-size: 12px; font-weight: 400; color: var(--mute); }
 .ledger .num { text-align: right; white-space: nowrap; }

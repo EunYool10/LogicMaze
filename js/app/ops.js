@@ -279,9 +279,9 @@ async function unpublishSteps(uid) {
     fsM.getDocs(fsM.query(col, fsM.where('from', '==', uid))),
   ]);
   const steps = fr.docs.map(x => b => b.delete(x.ref));
-  // 쪽지와 이번 시즌 · 이번 주 순위표의 이름도 지운다
+  // 쪽지와 지금까지 모든 순위표의 이름도 지운다
   [...mIn.docs, ...mOut.docs].forEach(x => steps.push(b => b.delete(x.ref)));
-  currentBoards().forEach(([, board]) => steps.push(b => b.delete(entryRef(board, uid))));
+  allBoards().forEach(([, board]) => steps.push(b => b.delete(entryRef(board, uid))));
   if (p.exists()) {
     steps.push(b => b.delete(fsM.doc(db, 'players', uid)));
     if (CODE_RE.test(String(p.data().code))) steps.push(b => b.delete(fsM.doc(db, 'codes', p.data().code)));

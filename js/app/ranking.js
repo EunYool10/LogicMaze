@@ -142,6 +142,22 @@ function renderRanks() {
 /* ───────── 친구와 비교 (이번 시즌 · 이번 주 기록) ───────── */
 const compare = { uid: '', data: null, loading: false };
 function currentBoards() { return [['weekly', boardOf('weekly')], ...RANKED_MODES.map(m => [m, boardOf(m)])]; }
+// 순위표가 생긴 날(2026-12-24, 한국 시간)부터 지금까지의 모든 판: 운영진이 계정 기록을 지울 때 쓴다
+const RANK_START_DAY = 20811, RANK_START_SEASON = '2026-12';
+function allBoards() {
+  const out = [], week = weekOf(kstDay()), now = seasonOf();
+  for (let w = weekOf(RANK_START_DAY); w <= week; w++) out.push(['weekly', 'weekly-' + w]);
+  for (let s = RANK_START_SEASON, i = 0; s <= now && i < 1200; i++) {
+    RANKED_MODES.forEach(m => out.push([m, `${m}-${s}`]));
+    const [y, mo] = s.split('-').map(Number);
+    s = mo === 12 ? `${y + 1}-01` : `${y}-${String(mo + 1).padStart(2, '0')}`;
+  }
+  return out;
+}
+// 순위표 화면에 보이는 모든 판 (이번 · 지난 시즌, 이번 주 · 지난주): 친구 기능을 끄면 여기의 내 이름을 지운다
+function shownBoards() {
+  return [...currentBoards(), ['weekly', 'weekly-' + (weekOf(kstDay()) - 1)], ...RANKED_MODES.map(m => [m, `${m}-${prevSeason(seasonOf())}`])];
+}
 async function openCompare(friendUid) {
   if (!friendsReady()) return;
   if (compare.uid === friendUid) { compare.uid = ''; renderFriends(); return; }

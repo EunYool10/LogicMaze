@@ -591,5 +591,175 @@ service cloud.firestore {
       allow update: if false;
       allow delete: if isAdmin() || (isAuthenticated() && resource.data.to == request.auth.uid);
     }
+
+    // ───────── 5.0: 학습 기록 · 순위표 · 문제별 정답률 · 쪽지 ─────────
+
+    // Learning stats: one map per device under dv (the client sums them). Owner only; admins may read for support.
+    match /learn/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if false;
+      allow create, update: if isOwner(userId)
+        && request.resource.data.keys().hasOnly(['dv', 'updatedAt'])
+        && request.resource.data.dv is map
+        && request.resource.data.dv.size() <= 12
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+
+    // Season = calendar month in KST ('YYYY-MM'); week = floor((KST day + 3) / 7), so it changes on Monday
+    function seasonId() {
+      let t = request.time + duration.value(9, 'h');
+      return string(t.year()) + '-' + (t.month() < 10 ? '0' : '') + string(t.month());
+    }
+
+    function weekId() {
+      return string(int((giftDay() + 3) / 7));
+    }
+
+    function isCurrentBoard(board) {
+      return board in ['endless-' + seasonId(), 'survival-' + seasonId(), 'time-' + seasonId(), 'weekly-' + weekId()];
+    }
+
+    function ticketPath(userId) {
+      return /databases/$(database)/documents/tickets/$(userId);
+    }
+
+    // Plausibility: a room or question takes at least 2 s; a time attack allows at most 60; weekly has 10 rooms (max 103 points)
+    function scoreFits(board, score, t) {
+      return board.matches('time-.*')
+          ? score <= 60 && request.time >= t.at + duration.value(score * 2, 's')
+        : board.matches('weekly-.*')
+          ? score <= 103 && request.time >= t.at + duration.value(20, 's')
+        : score <= 2000 && request.time >= t.at + duration.value(score * 2, 's');
+    }
+
+    // Entry = { name, skin, score, at }: name and skin must match the public profile, and the run's ticket
+    // (written at the start of the run with the server time) is consumed in the same batch
+    function isValidEntry(board, userId, data) {
+      let t = get(ticketPath(userId)).data;
+      let p = get(playerPath(userId)).data;
+      return hasExactKeys(data, ['name', 'skin', 'score', 'at'])
+        && data.name == p.name
+        && data.skin == p.skin
+        && data.score is int && data.score >= 1
+        && data.at == request.time
+        && t.board == board
+        && request.time <= t.at + duration.value(3, 'h')
+        && !existsAfter(ticketPath(userId))
+        && scoreFits(board, data.score, t);
+    }
+
+    match /tickets/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create, update: if isOwner(userId)
+        && !isBanned()
+        && hasExactKeys(request.resource.data, ['board', 'at'])
+        && request.resource.data.board is string
+        && isCurrentBoard(request.resource.data.board)
+        && request.resource.data.at == request.time;
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+
+    // Weekly entries are create-only (first attempt of the week); season entries may only improve
+    match /boards/{board}/entries/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isOwner(userId) && !isBanned() && isValidEntry(board, userId, request.resource.data);
+      allow update: if isOwner(userId)
+        && !isBanned()
+        && !board.matches('weekly-.*')
+        && isValidEntry(board, userId, request.resource.data)
+        && request.resource.data.score > resource.data.score;
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+
+    // Per-question first-try stats across players: +1 per question per batch, at most one batch per 15 s per player
+    function qmetaPath(userId) {
+      return /databases/$(database)/documents/qmeta/$(userId);
+    }
+
+    function isQstatWrite(qid) {
+      return isAuthenticated()
+        && qid.matches('[a-z]{3,8}:[a-z0-9:]{2,24}')
+        && hasExactKeys(request.resource.data, ['n', 'ok'])
+        && request.resource.data.n is int
+        && request.resource.data.ok is int
+        && request.resource.data.ok >= 0
+        && request.resource.data.ok <= request.resource.data.n
+        && getAfter(qmetaPath(request.auth.uid)).data.at == request.time;
+    }
+
+    match /qstats/{qid} {
+      allow get: if isAuthenticated();
+      allow list: if isAdmin();
+      allow create: if isQstatWrite(qid) && request.resource.data.n == 1;
+      allow update: if isQstatWrite(qid)
+        && request.resource.data.n == resource.data.n + 1
+        && request.resource.data.ok - resource.data.ok in [0, 1];
+      allow delete: if isAdmin();
+    }
+
+    match /qmeta/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && hasExactKeys(request.resource.data, ['at'])
+        && request.resource.data.at == request.time;
+      allow update: if isOwner(userId)
+        && hasExactKeys(request.resource.data, ['at'])
+        && request.resource.data.at == request.time
+        && request.time >= resource.data.at + duration.value(15, 's');
+      allow delete: if isAdmin();
+    }
+
+    // Friend messages: only between accepted friends, 1-100 characters, no listed swear words,
+    // one per 10 s and 100 per KST day (msgMeta written in the same batch). Sender, receiver and admins read and delete.
+    function msgMetaPath(userId) {
+      return /databases/$(database)/documents/msgMeta/$(userId);
+    }
+
+    function isCleanText(t) {
+      return !t.lower().matches('(?s).*(시발|씨발|씨빨|ㅅㅂ|ㅆㅂ|병신|ㅂㅅ|ㅄ|개새끼|개새|좆|존나|ㅈㄴ|지랄|썅|느금마|니애미|fuck|shit|bitch).*');
+    }
+
+    function isValidMsgMeta(data) {
+      return hasExactKeys(data, ['at', 'day', 'count'])
+        && data.at == request.time
+        && data.day == giftDay()
+        && data.count is int && data.count >= 1 && data.count <= 100;
+    }
+
+    match /messages/{msgId} {
+      allow read: if isAdmin()
+        || (isAuthenticated() && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid));
+      allow create: if isAuthenticated()
+        && !isBanned()
+        && hasExactKeys(request.resource.data, ['from', 'to', 'text', 'at'])
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string
+        && request.resource.data.to != request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 1
+        && request.resource.data.text.size() <= 100
+        && isCleanText(request.resource.data.text)
+        && request.resource.data.at == request.time
+        && exists(friendshipPath(request.auth.uid, request.resource.data.to))
+        && get(friendshipPath(request.auth.uid, request.resource.data.to)).data.status == 'accepted'
+        && getAfter(msgMetaPath(request.auth.uid)).data.at == request.time;
+      allow update: if false;
+      allow delete: if isAdmin()
+        || (isAuthenticated() && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid));
+    }
+
+    match /msgMeta/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if false;
+      allow create: if isOwner(userId) && isValidMsgMeta(request.resource.data) && request.resource.data.count == 1;
+      allow update: if isOwner(userId)
+        && isValidMsgMeta(request.resource.data)
+        && request.time >= resource.data.at + duration.value(10, 's')
+        && request.resource.data.count == (resource.data.day == giftDay() ? resource.data.count + 1 : 1);
+      allow delete: if isAdmin();
+    }
   }
 }

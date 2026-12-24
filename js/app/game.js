@@ -646,7 +646,7 @@ function finishRun(kind) {
   $('result-ledger').innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
   const note = open || mode === 'weekly' ? ' · 금화는 앞의 다섯 방까지만 쌓입니다' : '';
   $('result-breakdown').textContent = !pays ? (mode === 'weekly' ? '이번 주 주간 챌린지를 다시 풀어서 금화와 기록은 쌓이지 않았습니다.' : '오늘의 미궁을 다시 풀어서 금화와 기록은 쌓이지 않았습니다.')
-    : (run.daily ? '오늘의 미궁 첫 도전 · ' : mode === 'weekly' ? '이번 주 첫 도전 · ' : '') + (res.lines.length ? res.lines.join(' · ') : '이번에는 받은 금화가 없습니다.') + note;
+    : (run.daily ? '오늘의 미궁 첫 도전 · ' : mode === 'weekly' ? '이번 주 첫 도전 · ' : '') + (res.lines.length ? res.lines.join(' · ') + note : '이번에는 받은 금화가 없습니다.' + (note ? ' 금화는 앞의 다섯 방까지만 쌓입니다.' : ''));
   $('result-rank').hidden = !ranked;
   $('result-rank').textContent = ranked ? '순위표에 올리는 중…' : '';
   // 다시 하기: 오늘의 미궁 · 도전 모드는 그 화면으로

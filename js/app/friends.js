@@ -256,9 +256,9 @@ async function disableFriends() {
     ]);
     const batch = fsM.writeBatch(db);
     snap.docs.forEach(d => batch.delete(d.ref));
-    // 쪽지와 이번 시즌 · 이번 주 순위표의 내 이름도 지운다
+    // 쪽지와 순위표(이번 · 지난 시즌, 이번 주 · 지난주)의 내 이름도 지운다
     [...mIn.docs, ...mOut.docs].slice(0, 400).forEach(d => batch.delete(d.ref));
-    currentBoards().forEach(([, b]) => batch.delete(entryRef(b, uid)));
+    shownBoards().forEach(([, b]) => batch.delete(entryRef(b, uid)));
     batch.delete(fsM.doc(db, 'codes', friends.pub.code));
     batch.delete(pubRef(uid));
     await batch.commit();
